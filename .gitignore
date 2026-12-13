@@ -1,0 +1,10 @@
+.env
+.env.*
+node_modules/
+my-test.json
+VoxTest-stage-*
+VoxTest-demo-*
+VoxTest-report.json
+VoxTest-blind.json
+private/
+*.log
