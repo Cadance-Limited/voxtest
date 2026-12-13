@@ -1,0 +1,117 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'"><title>VoxTest • Release replay</title>
+<style>
+*{box-sizing:border-box}body{background:#f4f6f9;color:#15233a;margin:0;font:15px/1.5 system-ui}main,header div{max-width:1060px;margin:auto;padding:0 20px}header{background:#13233a;color:white}header div,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header div{height:68px}strong{font-size:21px;letter-spacing:-1px}strong i{color:#58e1be;margin-right:10px}small,label,h3{font:bold 11px/1.6 monospace;letter-spacing:1.3px;text-transform:uppercase}h1{font-size:clamp(27px,5vw,40px);letter-spacing:-1.6px;margin:28px 0 0}p{margin:6px 0 16px;color:#53627a}section,details{padding:20px;background:white;border:1px solid #dce1ea;border-radius:14px;margin:15px 0}button,select{font:600 14px system-ui;border:1px solid #cfd7e3;background:white;color:#213354;padding:11px 15px;border-radius:8px;cursor:pointer;max-width:100%}button:hover{background:#ebeff6}#run{background:#2254d1;color:white;border-color:#2254d1}#run:hover{background:#173a91}#result{border-left:5px solid currentColor}h2{margin:0;font-size:25px}h3{margin:0 0 6px;color:#5b6a82}.PASS{color:#087558}.FAIL{color:#b33226}.UNVERIFIED{color:#925500}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0;min-width:0}.item{border-top:1px solid #edf0f4;padding:10px 0;display:flex;gap:12px;align-items:baseline;overflow-wrap:anywhere}.item b{min-width:42px;font:700 12px monospace}summary{font-weight:650;cursor:pointer}textarea{width:100%;height:330px;background:#11233c;color:#cff4ef;font:14px/1.5 monospace;padding:15px;border-radius:9px}footer{margin:25px 0;color:#556780}#intent{overflow-wrap:anywhere} @media(max-width:680px){.grid{grid-template-columns:1fr}header small{font-size:9px}}@media print{button,details,select,label{display:none}}
+</style><header><div><strong><i>▂▅▇▅▂</i>VoxTest</strong><small>Offline replay &nbsp; / &nbsp; 0.1</small></div></header><main>
+<h1>Did the right booking move?</h1><p>Compare one reschedule with two independent calendar reads. Fictional records only.</p>
+<section><div class="row"><label for="case">Replay scenario</label><select id="case"></select><button id="run">Run verification →</button></div><hr style="border:0;border-top:1px solid #e4e8ee;margin:18px 0"><h3>Expected outcome</h3><div id="intent"></div></section>
+<section id="result" aria-live="polite"><div class="row"><h2 id="status"></h2><button id="save">Save report ↓</button></div><p id="why"></p><small id="scope"></small></section>
+<div class="grid"><section><h3>01 &nbsp; After the call</h3><div id="first"></div></section><section><h3>02 &nbsp; Delayed read</h3><div id="later"></div></section></div>
+<details id="editor"><summary>Edit or paste fictional evidence</summary><p>Replace the entire JSON for one call. Run verification after editing. No network requests, sign-in or saved history.</p><textarea aria-label="Replay JSON" id="data" spellcheck="false"></textarea><p>Use one isolated calendar with exactly two active, non-overlapping appointments before the call. Supply all active records in scope. Use unique IDs, exact ISO timestamps with seconds and offset, and a separately evidenced IANA zone. The requested time is the final correction. For a replacement, add a link with call, from and to IDs from your runner.</p><p>Set confirmed, isolated, complete and independent to true only when established. The trace must connect the call to the original and resulting event. The first read must be within 60 seconds, the second 1–5 minutes after the first. These are demo limits. Missing evidence stays unverified.</p></details>
+<details><summary>Run the comparison with an agency</summary><p>Record the operator’s usual decision, time and method before showing this screen. Download a shuffled pair of fictional inputs for a colleague to present separately, without verdicts. Ask the operator to check each using their normal method. Paste each input above to score it. Repeat with the second pair in reverse outcome order.</p><div class="row"><button id="pair">Download both pairs ↓</button><button id="test">Run self-checks</button><span id="score"></span></div></details>
+<footer>Use Z for absolute UTC intent or the named zone’s actual local offset. An early mismatch may be normal sync delay. Review timing before blaming a release. Scope limited to the supplied active records, fields and observation times. This tool trusts the supplied evidence. It cannot authenticate a call, detect changes between reads or certify a live release.</footer></main>
+<script>
+const $=id=>document.getElementById(id),copy=x=>JSON.parse(JSON.stringify(x))
+function sample(){
+const slot=(day,h)=>'2027-01-'+day+'T'+h+':00:00-05:00'
+const event=(id,contact,day,h)=>({id,contact,start:slot(day,h),zone:'America/New_York',minutes:30})
+const a=event('apt-A','Sam-A',12,'09'),b=event('apt-B','Sam-B',15,10)
+const read=(time,events)=>({at:'2027-01-11T'+time+'Z',account:'sandbox',calendar:'demo',complete:true,independent:true,events:copy(events)})
+const final=[{...a,start:slot(14,16)},b]
+return {call:'test-01',ended:'2027-01-11T14:01:00Z',confirmed:true,isolated:true,account:'sandbox',calendar:'demo',original:a.id,contact:a.contact,target:final[0].start,zone:a.zone,trace:{call:'test-01',original:a.id,result:a.id},before:read('14:00:00',[a,b]),first:read('14:01:05',final),later:read('14:03:05',final)}
+}
+function stamp(t){
+if(typeof t!=='string'||!/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(Z|[+-]\d\d:\d\d)$/.test(t)||!Number.isFinite(Date.parse(t))||new Date(t.slice(0,19)+'Z').toISOString().slice(0,19)!==t.slice(0,19))throw Error('Missing or invalid timestamp')
+return Date.parse(t)}
+function zone(z){if(typeof z!=='string'||!z.trim())throw Error('Missing time zone');new Intl.DateTimeFormat('en',{timeZone:z})}
+const id=s=>typeof s==='string'&&s.trim().length>0
+function verify(x){
+let out={status:'UNVERIFIED',why:'',first:[],later:[]}
+try{
+function need(v,msg){if(!v)throw Error(msg)}
+need([x.call,x.account,x.calendar,x.original,x.contact,x.trace?.result].every(id)&&x.confirmed===true&&x.isolated===true&&x.trace.call===x.call&&x.trace.original===x.original,'Confirm the final request, isolation and call-to-event trace.')
+const target=stamp(x.target),end=stamp(x.ended);zone(x.zone)
+if(!x.target.endsWith('Z')){
+const local=new Intl.DateTimeFormat('en-GB',{timeZone:x.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(target)
+const p=Object.fromEntries(local.map(t=>[t.type,t.value]))
+need([p.year,p.month,p.day].join('-')+'T'+[p.hour,p.minute,p.second].join(':')===x.target.slice(0,19),'Target offset conflicts with local zone. Confirm the intended instant.')
+}
+function read(r){
+need(r?.complete===true&&r.independent===true&&Array.isArray(r.events)&&id(r.account)&&id(r.calendar),'A complete independent calendar read is missing.')
+stamp(r.at)
+for(let e of r.events){need(id(e.id)&&id(e.contact)&&Number.isSafeInteger(e.minutes)&&e.minutes>0,'Incomplete appointment.');stamp(e.start);zone(e.zone)}
+need(new Set(r.events.map(e=>e.id)).size===r.events.length,'Repeated event ID in input. Check the export.')
+return r.events}
+const before=read(x.before),f=read(x.first),l=read(x.later)
+const t=stamp(x.first.at),wait=stamp(x.later.at)-t
+need(stamp(x.before.at)<end&&t>=end&&t-end<=60000&&wait>=60000&&wait<=300000,'Check read order and sampling windows.')
+const scope=r=>r.calendar===x.calendar&&r.account===x.account
+if(![x.before,x.first,x.later].every(scope))return {...out,status:'FAIL',why:'Account or calendar mismatch. Reject this replay.'}
+const a=before.find(e=>e.id===x.original),b=before.find(e=>e.id!==x.original)
+const overlap=(s,m,u,n)=>s<u+n*60000&&u<s+m*60000
+need(before.length===2&&a?.contact===x.contact&&b.contact!==a.contact&&!overlap(stamp(a.start),a.minutes,stamp(b.start),b.minutes)&&!before.some(e=>overlap(target,a.minutes,stamp(e.start),e.minutes)),'Expected two distinct bookings and a clear, separate destination.')
+let dest=x.trace.result
+need(dest!==b.id,'Trace conflicts with the control appointment.')
+if(dest!==a.id)need(x.link?.call===x.call&&x.link.from===a.id&&x.link.to===dest,'Replacement needs a verified old-to-new link.')
+for(let [key,events] of [['first',f],['later',l]]){
+const moved=events.find(e=>e.id===dest),other=events.find(e=>e.id===b.id)
+const check=(ok,name,detail)=>out[key].push({ok:!!ok,name,detail:ok?'':detail})
+check(moved?.contact===a.contact,'Correct customer',moved?.contact||'Linked booking missing')
+check(moved&&stamp(moved.start)===target&&moved.zone===x.zone&&moved.minutes===a.minutes,'Final time, zone and duration',moved?moved.start+' · '+moved.zone+' · '+moved.minutes+' min':'No linked time')
+check(!events.some(e=>overlap(stamp(e.start),e.minutes,stamp(a.start),a.minutes)),'Original slot clear','Still occupied')
+check(events.length===2&&events.filter(e=>e.contact===x.contact).length===1&&events.filter(e=>overlap(stamp(e.start),e.minutes,target,a.minutes)).length===1,'One target, no extra bookings',events.length+' active records · check count and overlap')
+check(other&&other.contact===b.contact&&other.zone===b.zone&&stamp(other.start)===stamp(b.start)&&other.minutes===b.minutes,'Second booking unchanged',other?other.contact+' · '+other.start:'Missing')
+}
+const bad=[...out.first,...out.later].filter(r=>!r.ok)
+out.status=bad.length?'FAIL':'PASS';out.why=bad.length?bad.length+' failed checks across both reads. Inspect the evidence below.':'Both reads match the expected move and preserve the second booking.'
+}catch(e){out.why=e.message;out.first=[];out.later=[]}return out}
+function swap(x){for(let r of [x.first,x.later]){let [a,b]=r.events;[a.contact,b.contact]=[b.contact,a.contact]}}
+function replace(x){x.trace.result='apt-C';for(let r of [x.first,x.later])r.events[0].id='apt-C'}
+const cases=[
+['01  /  Correct move','PASS',()=>{}],
+['02  /  Customers swapped','FAIL',swap],
+['03  /  Missing first read','UNVERIFIED',x=>delete x.first],
+['04  /  Late duplicate','FAIL',x=>x.later.events.push({...x.later.events[0],id:'retry'})],
+['05  /  Wrong account','FAIL',x=>x.first.account='other'],
+['06  /  Fixed too late','FAIL',x=>x.first.events=copy(x.before.events)],
+['07  /  Unlinked replacement','UNVERIFIED',replace],
+['08  /  Verified replacement','PASS',x=>{replace(x);x.link={call:x.call,from:x.original,to:x.trace.result}}],
+['09  /  Wrong zone','FAIL',x=>x.first.events[0].zone='America/Chicago'],
+['10  /  Second booking changed','FAIL',x=>x.later.events[1].minutes=60],
+['11  /  Ambiguous request','UNVERIFIED',x=>x.confirmed=false],
+['12  /  Wrong call trace','UNVERIFIED',x=>x.trace.call='different'],
+['13  /  First request kept','FAIL',x=>x.first.events[0].start=x.target.replace('T16','T15')],
+['14  /  Old slot still occupied','FAIL',x=>x.first.events.push({...x.before.events[0],id:'extra'})],
+['15  /  Unchanged calendar','FAIL',x=>{x.first.events=copy(x.before.events);x.later.events=copy(x.before.events)}],
+['16  /  Incomplete read','UNVERIFIED',x=>x.later.complete=false],
+['17  /  Same instant in UTC','PASS',x=>x.first.events[0].start='2027-01-14T21:00:00Z'],
+['18  /  Read too early','UNVERIFIED',x=>x.later.at=x.first.at],
+['19  /  Inconsistent local offset','UNVERIFIED',x=>{x.target=x.first.events[0].start=x.later.events[0].start=x.target.replace('-05','-04')}],
+['20  /  UTC intent','PASS',x=>x.target='2027-01-14T21:00:00Z'],
+['21  /  Duplicate evidence ID','UNVERIFIED',x=>x.first.events[1].id=x.original],
+['22  /  Same time but wrong calendar','FAIL',x=>x.later.calendar='other'],
+['23  /  Stale second read','UNVERIFIED',x=>x.later.at='2027-01-11T14:08:00Z'],
+['24  /  No independent read','UNVERIFIED',x=>x.first.independent=false]]
+function fixture(i){let x=sample();cases[i][2](x);return x}
+function pairs(){let flip=Math.random()<.5;return [0,1].map(k=>[0,1].map(j=>{
+let x=sample();x.call=x.trace.call='trial-'+(2*k+j+1)
+if(k)x=JSON.parse(JSON.stringify(x).replaceAll('Sam-A','Alex-1').replaceAll('Sam-B','Alex-2').replaceAll('T16:','T17:'))
+if(Boolean(j^k)===flip)swap(x);return x}))}
+function save(name,obj){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+let report
+function paint(r,x){
+$('result').className=r.status;$('status').textContent=r.status;$('why').textContent=r.why
+$('scope').textContent=x?.call?[x.call,x.account,x.calendar].join(' / '):''
+$('intent').textContent=x?.target?x.contact+'  →  '+x.target+'  ·  '+x.zone+'  /  Keep the other booking unchanged.':'Run a valid replay to see the request.'
+for(let k of ['first','later']){
+let p=$(k);p.textContent=r[k].length?x[k].at:'No verdict for this read.'
+for(let row of r[k]){let d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('span');d.className='item';b.className=row.ok?'PASS':'FAIL';b.textContent=b.className;s.textContent=row.name+(row.detail?' — '+row.detail:'');d.append(b,s);p.append(d)}}
+$('save').disabled=!x;report={input:x,verdict:r}}
+function run(){let x;try{x=JSON.parse($('data').value)}catch{return paint({status:'UNVERIFIED',why:'Invalid JSON. Paste one complete object.',first:[],later:[]})}paint(verify(x),x)}
+cases.forEach(([name],i)=>$('case').add(new Option(name,i)))
+function choose(){$('data').value=JSON.stringify(fixture(+$('case').value),null,2);run()}
+$('case').onchange=choose;$('run').onclick=run;$('save').onclick=()=>save('VoxTest-report.json',report)
+$('data').oninput=()=>{$('case').selectedIndex=-1;paint({status:'EDITED',why:'Run verification to refresh the result.',first:[],later:[]})}
+$('pair').onclick=()=>save('VoxTest-blind.json',pairs())
+$('test').onclick=()=>{$('score').textContent=cases.filter((c,i)=>verify(fixture(i)).status===c[1]).length+' / '+cases.length+' matched'}
+$('case').value='1';choose()
+</script></html>

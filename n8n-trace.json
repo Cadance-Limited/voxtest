@@ -1,0 +1,62 @@
+{
+  "name": "VoxTest | Forward one staging trace",
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "name": "Staging trace",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "id": "daa4ed87-bc28-47f2-a252-9eeaa202ab01",
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "inputSource": "passthrough"
+      }
+    },
+    {
+      "name": "Send identifiers to VoxTest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "daa4ed87-bc28-47f2-a252-9eeaa202ab02",
+      "position": [
+        280,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8787/trace",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({call:$json.call,execution:String($json.execution ?? \"\"),original:$json.original,result:$json.result,confirmed:$json.confirmed === true,target:$json.target,zone:$json.zone,link:$json.link ? {call:$json.link.call,from:$json.link.from,to:$json.link.to} : undefined}) }}",
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Staging trace": {
+      "main": [
+        [
+          {
+            "node": "Send identifiers to VoxTest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

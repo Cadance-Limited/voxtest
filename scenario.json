@@ -1,0 +1,15 @@
+{
+  "isolated": false,
+  "fullWindowConfirmed": false,
+  "account": "sandbox",
+  "calendar": "demo",
+  "agent": "agent_demo",
+  "original": "apt-A",
+  "contact": "Sam-A",
+  "control": "apt-B",
+  "controlContact": "Sam-B",
+  "zone": "America/New_York",
+  "target": "2027-01-14T16:00:00-05:00",
+  "from": "2027-01-11T00:00:00-05:00",
+  "to": "2027-01-17T23:59:59-05:00"
+}
